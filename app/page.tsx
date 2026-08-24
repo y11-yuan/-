@@ -11,6 +11,8 @@ const projects = [
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [time, setTime] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const update = () => setTime(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }).format(new Date()));
@@ -19,8 +21,48 @@ export default function Home() {
     return () => window.clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    const startedAt = performance.now();
+    const duration = 2300;
+    let frame = 0;
+
+    const tick = (now: number) => {
+      const elapsed = Math.min((now - startedAt) / duration, 1);
+      const eased = 1 - Math.pow(1 - elapsed, 3);
+      setProgress(Math.round(eased * 100));
+      if (elapsed < 1) frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    const finish = window.setTimeout(() => setLoading(false), duration + 650);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(finish);
+    };
+  }, []);
+
   return (
-    <main>
+    <main className={loading ? 'is-loading' : 'is-ready'}>
+      <div className={`preloader ${loading ? '' : 'preloader--leaving'}`} aria-hidden={!loading} aria-label="Loading website" aria-live="polite">
+        <div className="preloader-halo" aria-hidden="true" />
+        <div className="preloader-intro">
+          <p>YOUR NAME</p>
+          <span>ODD INTERNET AESTHETICS</span>
+        </div>
+        <div className="preloader-console">
+          <p className="console-domain">YOURNAME.SPACE</p>
+          <div className="preloader-track"><i style={{ transform: `scaleX(${progress / 100})` }} /></div>
+          <div className="console-meta">
+            <p>LOADING PORTFOLIO.EXE</p>
+            <p>{String(progress).padStart(3, '0')}%</p>
+          </div>
+          <span className="console-cursor">_</span>
+        </div>
+        <div className="preloader-credit">
+          <p>© 2026 YOUR NAME</p>
+          <span>PRESS ANY KEY TO SKIP...</span>
+        </div>
+      </div>
       <header className="topbar">
         <a className="wordmark" href="#top" aria-label="Back to top">YOUR NAME<span>®</span></a>
         <p className="availability"><i /> Available for selected projects</p>
