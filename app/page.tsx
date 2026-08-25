@@ -2,98 +2,84 @@
 
 import { useEffect, useState } from 'react';
 
-const projects = [
-  { no: '01', title: 'Silent Objects', type: 'Art Direction · 2026', className: 'art-one' },
-  { no: '02', title: 'A Place to Pause', type: 'Digital Experience · 2025', className: 'art-two' },
-  { no: '03', title: 'Field Notes', type: 'Identity · Editorial · 2025', className: 'art-three' },
+type AppId = 'welcome' | 'about' | 'work' | 'notes' | 'contact' | 'settings';
+
+const apps: { id: AppId; label: string; icon: string }[] = [
+  { id: 'welcome', label: '欢迎', icon: '▤' },
+  { id: 'about', label: '关于我', icon: '☺' },
+  { id: 'work', label: '作品集', icon: '▣' },
+  { id: 'notes', label: '笔记', icon: '✎' },
+  { id: 'contact', label: '联系我', icon: '✉' },
+  { id: 'settings', label: '桌面设置', icon: '⚙' },
 ];
 
+const titles: Record<AppId, string> = {
+  welcome: '欢迎来到我的桌面', about: '关于我.txt', work: '作品集 / Portfolio',
+  notes: '灵感笔记', contact: '联系我.exe', settings: '桌面设置',
+};
+
 export default function Home() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [active, setActive] = useState<AppId | null>('welcome');
   const [time, setTime] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [progress, setProgress] = useState(0);
+  const [accent, setAccent] = useState<'violet' | 'teal' | 'coral'>('violet');
+  const [startOpen, setStartOpen] = useState(false);
 
   useEffect(() => {
-    const update = () => setTime(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }).format(new Date()));
-    update();
-    const id = window.setInterval(update, 1000);
-    return () => window.clearInterval(id);
+    const update = () => setTime(new Intl.DateTimeFormat('zh-CN', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }).format(new Date()));
+    update(); const id = window.setInterval(update, 30000); return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    const startedAt = performance.now();
-    const duration = 2300;
-    let frame = 0;
-
-    const tick = (now: number) => {
-      const elapsed = Math.min((now - startedAt) / duration, 1);
-      const eased = 1 - Math.pow(1 - elapsed, 3);
-      setProgress(Math.round(eased * 100));
-      if (elapsed < 1) frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    const finish = window.setTimeout(() => setLoading(false), duration + 650);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(finish);
-    };
-  }, []);
+  const openApp = (id: AppId) => { setActive(id); setStartOpen(false); };
 
   return (
-    <main className={loading ? 'is-loading' : 'is-ready'}>
-      <div className={`preloader ${loading ? '' : 'preloader--leaving'}`} aria-hidden={!loading} aria-label="Loading website" aria-live="polite">
-        <div className="preloader-halo" aria-hidden="true" />
-        <div className="preloader-intro">
-          <p>YOUR NAME</p>
-          <span>ODD INTERNET AESTHETICS</span>
-        </div>
-        <div className="preloader-console">
-          <p className="console-domain">YOURNAME.SPACE</p>
-          <div className="preloader-track"><i style={{ transform: `scaleX(${progress / 100})` }} /></div>
-          <div className="console-meta">
-            <p>LOADING PORTFOLIO.EXE</p>
-            <p>{String(progress).padStart(3, '0')}%</p>
-          </div>
-          <span className="console-cursor">_</span>
-        </div>
-        <div className="preloader-credit">
-          <p>© 2026 YOUR NAME</p>
-          <span>PRESS ANY KEY TO SKIP...</span>
-        </div>
-      </div>
-      <header className="topbar">
-        <a className="wordmark" href="#top" aria-label="Back to top">YOUR NAME<span>®</span></a>
-        <p className="availability"><i /> Available for selected projects</p>
-        <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen}>MENU <span>{menuOpen ? '×' : '+'}</span></button>
+    <main className={`desktop accent-${accent}`} onClick={() => startOpen && setStartOpen(false)}>
+      <header className="system-bar">
+        <button className="brand-button" onClick={(e) => { e.stopPropagation(); setStartOpen(!startOpen); }}>▰ <b>YY.OS</b></button>
+        <nav><button onClick={() => openApp('work')}>作品</button><button onClick={() => openApp('about')}>关于</button><button onClick={() => openApp('notes')}>日志</button><button onClick={() => openApp('contact')}>联系</button></nav>
+        <div className="system-status"><span className="status-dot" /> ONLINE　{time}</div>
       </header>
-      <nav className={`menu ${menuOpen ? 'is-open' : ''}`} aria-hidden={!menuOpen}>
-        <button className="menu-close" onClick={() => setMenuOpen(false)}>Close ×</button>
-        {['Selected work', 'About', 'Contact'].map((item, i) => <a key={item} href={`#${item.split(' ')[0].toLowerCase()}`} onClick={() => setMenuOpen(false)}><small>0{i + 1}</small>{item}</a>)}
-      </nav>
-      <section className="hero" id="top">
-        <p className="eyebrow reveal">Independent creative · Shanghai / Worldwide</p>
-        <h1 className="hero-title reveal"><span>Ideas shaped</span><span>with <em>clarity.</em></span></h1>
-        <div className="hero-footer reveal"><p>I build thoughtful identities and digital experiences for people creating meaningful change.</p><a href="#selected">Explore work <span>↓</span></a></div>
-        <div className="orbit" aria-hidden="true"><span>FORM</span><b>×</b><span>FEELING</span></div>
+
+      {startOpen && <div className="start-menu" onClick={(e) => e.stopPropagation()}>
+        <div className="start-profile"><span>YY</span><div><b>YOUR NAME</b><small>CREATIVE DESKTOP</small></div></div>
+        {apps.map(app => <button key={app.id} onClick={() => openApp(app.id)}><span>{app.icon}</span>{app.label}</button>)}
+        <p>YY.OS v1.0 · 2026</p>
+      </div>}
+
+      <section className="desktop-icons" aria-label="桌面应用">
+        {apps.map((app, index) => <button className="desktop-icon" key={app.id} onDoubleClick={() => openApp(app.id)} onClick={() => openApp(app.id)} style={{ '--i': index } as React.CSSProperties}>
+          <span className={`pixel-icon icon-${app.id}`} aria-hidden="true">{app.icon}</span><b>{app.label}</b>
+        </button>)}
       </section>
-      <section className="manifesto" id="about">
-        <p className="section-label">( 01 — Approach )</p>
-        <p className="manifesto-copy">I work where <i>strategy</i>, culture and craft meet — turning complex ideas into experiences that feel <i>simple, human</i> and alive.</p>
-      </section>
-      <section className="work" id="selected">
-        <div className="section-heading"><p>( 02 — Selected work )</p><p>2024—2026</p></div>
-        {projects.map((project) => <article className="project" key={project.no} tabIndex={0}><div className={`project-art ${project.className}`}><span>{project.no}</span><div className="art-mark" /></div><div className="project-meta"><p>{project.title}</p><p>{project.type}</p><span>View project ↗</span></div></article>)}
-      </section>
-      <section className="about-detail">
-        <div><p className="section-label">( 03 — About )</p><h2>Small studio.<br />Big attention.</h2></div>
-        <div className="about-copy"><p>I’m an independent designer and creative partner. I help founders, teams and cultural projects find a distinct voice — and turn it into something people can see, use and remember.</p><p>This is temporary copy. Your story, portrait, services and experience will take its place.</p><a href="mailto:hello@example.com">More about me ↗</a></div>
-      </section>
-      <footer id="contact">
-        <p className="section-label">Have something in mind?</p><a className="contact-link" href="mailto:hello@example.com">Let’s make it real <span>↗</span></a>
-        <div className="footer-row"><p>© 2026 YOUR NAME</p><p>SHANGHAI {time} CST</p><div><a href="#">Instagram</a><a href="#">LinkedIn</a></div></div>
+
+      <div className="desktop-stamp"><small>WELCOME TO</small><strong>MY LITTLE<br />DIGITAL ISLAND</strong><span>EST. 2026</span></div>
+
+      {active && <section className="window" role="dialog" aria-label={titles[active]}>
+        <div className="window-titlebar"><div className="traffic"><button aria-label="关闭" onClick={() => setActive(null)} /><i /><i /></div><b>{titles[active]}</b><span>▧</span></div>
+        <div className="window-toolbar"><button>←</button><button>→</button><div>yy://desktop/{active}</div><button>☆</button></div>
+        <div className="window-content">
+          {active === 'welcome' && <Welcome onExplore={() => openApp('work')} />}
+          {active === 'about' && <About />}
+          {active === 'work' && <Work />}
+          {active === 'notes' && <Notes />}
+          {active === 'contact' && <Contact />}
+          {active === 'settings' && <Settings accent={accent} setAccent={setAccent} />}
+        </div>
+        <div className="window-status">1 个项目　│　状态：准备好探索</div>
+      </section>}
+
+      <footer className="dock" aria-label="快捷启动栏">
+        <button className="start" onClick={(e) => { e.stopPropagation(); setStartOpen(!startOpen); }}>▰</button>
+        {apps.slice(1).map(app => <button key={app.id} className={active === app.id ? 'running' : ''} onClick={() => openApp(app.id)}><span>{app.icon}</span><small>{app.label}</small></button>)}
+        <i className="dock-separator" />
+        <button onClick={() => setActive(null)}><span>▾</span><small>显示桌面</small></button>
       </footer>
     </main>
   );
 }
+
+function Welcome({ onExplore }: { onExplore: () => void }) { return <div className="welcome-app"><div className="welcome-copy"><p className="pixel-kicker">HELLO, WORLD!</p><h1>欢迎来到<br /><em>我的数字岛屿</em></h1><p>这里收藏着我的作品、想法与正在发生的小事。像逛一台旧电脑那样，随意点开看看吧。</p><button className="pixel-button" onClick={onExplore}>打开作品集 →</button></div><div className="pixel-portrait"><div className="sun" /><div className="avatar">YY</div><p>YOUR NAME<br /><span>CREATIVE / DESIGNER</span></p></div></div> }
+function About() { return <div className="document-app"><aside><div className="avatar-small">YY</div><b>YOUR NAME</b><small>独立创意工作者</small><hr /><p>📍 Shanghai</p><p>● Available</p></aside><article><p className="pixel-kicker">README.TXT</p><h2>你好，我是<br />YOUR NAME。</h2><p>我在策略、文化与设计的交汇处工作，把复杂的想法变成简单、有人情味且令人记住的体验。</p><div className="skill-list"><span>品牌设计</span><span>数字体验</span><span>艺术指导</span><span>编辑设计</span></div><p className="placeholder-note">这是一段临时介绍，之后会替换成你的真实经历与故事。</p></article></div> }
+function Work() { const items=[['01','SILENT OBJECTS','ART DIRECTION','coral'],['02','A PLACE TO PAUSE','DIGITAL EXPERIENCE','aqua'],['03','FIELD NOTES','IDENTITY / EDITORIAL','purple']]; return <div className="work-app"><div className="folder-heading"><div><p className="pixel-kicker">SELECTED WORK</p><h2>作品档案</h2></div><span>3 ITEMS</span></div><div className="project-grid">{items.map(x=><button key={x[0]}><div className={`project-thumb ${x[3]}`}><b>{x[0]}</b><i /></div><h3>{x[1]}</h3><p>{x[2]} · 2026</p></button>)}</div></div> }
+function Notes() { return <div className="notes-app"><div className="note yellow"><b>08.25</b><p>保持好奇。<br />把复杂的事情做得简单，但别让它失去灵魂。</p></div><div className="note pink"><b>NOW PLAYING</b><p>新的个人网站<br />████████░░ 80%</p></div><div className="note blue"><b>INSPIRATION.LOG</b><p>海风、旧电脑、像素游戏、编辑设计、偶然发现的小快乐。</p></div></div> }
+function Contact() { return <div className="contact-app"><p className="pixel-kicker">NEW MESSAGE</p><h2>一起做点<br />有意思的事。</h2><p>如果你有一个想法、项目，或者只想打个招呼，欢迎来信。</p><a href="mailto:hello@example.com">HELLO@EXAMPLE.COM　↗</a><div className="social-row"><a href="#">INSTAGRAM</a><a href="#">LINKEDIN</a><a href="#">XIAOHONGSHU</a></div></div> }
+function Settings({ accent, setAccent }: { accent: string; setAccent: (v: 'violet' | 'teal' | 'coral') => void }) { return <div className="settings-app"><p className="pixel-kicker">APPEARANCE</p><h2>选择系统主题色</h2><div className="swatches">{(['violet','teal','coral'] as const).map(c=><button key={c} className={`${c} ${accent===c?'selected':''}`} onClick={()=>setAccent(c)}><i />{c.toUpperCase()}</button>)}</div><div className="setting-row"><span>像素渲染</span><b>已开启</b></div><div className="setting-row"><span>桌面壁纸</span><b>PIXEL ISLAND</b></div></div> }
