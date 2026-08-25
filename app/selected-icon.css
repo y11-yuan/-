@@ -1,0 +1,10 @@
+.desktop-icon.is-selected {
+  background: #734cff66;
+  border: 1px dotted #fff;
+  outline: none;
+}
+
+.desktop-icon.is-selected b {
+  background: #102845;
+  padding: 1px 3px;
+}

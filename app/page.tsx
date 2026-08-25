@@ -23,6 +23,7 @@ export default function Home() {
   const [time, setTime] = useState('');
   const [accent, setAccent] = useState<'violet' | 'teal' | 'coral'>('violet');
   const [startOpen, setStartOpen] = useState(false);
+  const [selectedIcon, setSelectedIcon] = useState<AppId | null>(null);
   const [loading, setLoading] = useState(true);
   const [started, setStarted] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -64,7 +65,7 @@ export default function Home() {
     clickAudio.current = audio;
     const playClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
-      if (!target?.closest('button, a, [role="button"]')) return;
+      if (!target?.closest('.desktop-icon')) return;
       audio.pause();
       audio.currentTime = 0;
       void audio.play().catch(() => undefined);
@@ -82,10 +83,10 @@ export default function Home() {
     setStarted(true);
   };
 
-  const openApp = (id: AppId) => { setActive(id); setStartOpen(false); };
+  const openApp = (id: AppId) => { setActive(id); setStartOpen(false); setSelectedIcon(null); };
 
   return (
-    <main className={`desktop accent-${accent} ${loading ? 'is-loading' : 'is-ready'}`} onClick={() => startOpen && setStartOpen(false)}>
+    <main className={`desktop accent-${accent} ${loading ? 'is-loading' : 'is-ready'}`} onClick={() => { if (startOpen) setStartOpen(false); setSelectedIcon(null); }}>
       <div className={`preloader ${started ? 'preloader--started' : ''} ${loading ? '' : 'preloader--leaving'}`} aria-hidden={!loading} aria-live="polite">
         <div className="preloader-sky" aria-hidden="true"><i /><i /><i /></div>
         <button className="preloader-intro" type="button" onClick={(event) => { event.stopPropagation(); startExperience(); }}>
@@ -114,7 +115,7 @@ export default function Home() {
       </div>}
 
       <section className="desktop-icons" aria-label="桌面应用">
-        {apps.map((app, index) => <button className="desktop-icon" key={app.id} onDoubleClick={() => openApp(app.id)} onClick={() => openApp(app.id)} style={{ '--i': index } as React.CSSProperties}>
+        {apps.map((app, index) => <button className={`desktop-icon ${selectedIcon === app.id ? 'is-selected' : ''}`} key={app.id} aria-label={`${app.label}，双击打开`} onDoubleClick={() => openApp(app.id)} onClick={(event) => { event.stopPropagation(); setSelectedIcon(app.id); }} onKeyDown={(event) => { if (event.key === 'Enter') openApp(app.id); }} style={{ '--i': index } as React.CSSProperties}>
           <span className={`pixel-icon icon-${app.id}`} aria-hidden="true">{app.icon}</span><b>{app.label}</b>
         </button>)}
       </section>
