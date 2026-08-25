@@ -24,6 +24,8 @@ export default function Home() {
   const [accent, setAccent] = useState<'violet' | 'teal' | 'coral'>('violet');
   const [startOpen, setStartOpen] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState<AppId | null>(null);
+  const [minimized, setMinimized] = useState(false);
+  const [maximized, setMaximized] = useState(false);
   const [loading, setLoading] = useState(true);
   const [started, setStarted] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -114,7 +116,19 @@ export default function Home() {
     setStarted(true);
   };
 
-  const openApp = (id: AppId) => { setActive(id); setStartOpen(false); setSelectedIcon(null); };
+  const openApp = (id: AppId) => {
+    setActive(id);
+    setMinimized(false);
+    setMaximized(false);
+    setStartOpen(false);
+    setSelectedIcon(null);
+  };
+
+  const closeWindow = () => {
+    setActive(null);
+    setMinimized(false);
+    setMaximized(false);
+  };
 
   return (
     <main className={`desktop accent-${accent} ${loading ? 'is-loading' : 'is-ready'}`} onClick={() => { if (startOpen) setStartOpen(false); setSelectedIcon(null); }}>
@@ -153,8 +167,8 @@ export default function Home() {
 
       <div className="desktop-stamp"><small>WELCOME TO</small><strong>MY LITTLE<br />DIGITAL ISLAND</strong><span>EST. 2026</span></div>
 
-      {active && <section className="window" role="dialog" aria-label={titles[active]}>
-        <div className="window-titlebar"><div className="traffic"><button aria-label="关闭" onClick={() => setActive(null)} /><i /><i /></div><b>{titles[active]}</b><span>▧</span></div>
+      {active && !minimized && <section className={`window ${maximized ? 'is-maximized' : ''}`} role="dialog" aria-label={titles[active]}>
+        <div className="window-titlebar"><div className="traffic"><button className="traffic-close" aria-label="关闭窗口" title="关闭" onClick={closeWindow} /><button className="traffic-minimize" aria-label="最小化窗口" title="最小化" onClick={() => setMinimized(true)} /><button className="traffic-maximize" aria-label={maximized ? '还原窗口' : '最大化窗口'} title={maximized ? '还原' : '最大化'} onClick={() => setMaximized(value => !value)} /></div><b>{titles[active]}</b><span>{maximized ? '▣' : '▧'}</span></div>
         <div className="window-toolbar"><button>←</button><button>→</button><div>yy://desktop/{active}</div><button>☆</button></div>
         <div className="window-content">
           {active === 'welcome' && <Welcome onExplore={() => openApp('work')} />}
@@ -168,10 +182,10 @@ export default function Home() {
       </section>}
 
       <footer className="dock" aria-label="快捷启动栏">
-        <button className="start" onClick={(e) => { e.stopPropagation(); setStartOpen(!startOpen); }}>▰</button>
-        {apps.slice(1).map(app => <button key={app.id} className={active === app.id ? 'running' : ''} onClick={() => openApp(app.id)}><span>{app.icon}</span><small>{app.label}</small></button>)}
+        <button className={`start ${active === 'welcome' ? 'running' : ''}`} onClick={(e) => { e.stopPropagation(); if (active === 'welcome' && minimized) setMinimized(false); else setStartOpen(!startOpen); }}><span>▰</span><small>{active === 'welcome' && minimized ? '还原欢迎' : '开始'}</small></button>
+        {apps.slice(1).map(app => <button key={app.id} className={active === app.id ? 'running' : ''} onClick={() => active === app.id && minimized ? setMinimized(false) : openApp(app.id)}><span>{app.icon}</span><small>{active === app.id && minimized ? `还原${app.label}` : app.label}</small></button>)}
         <i className="dock-separator" />
-        <button onClick={() => setActive(null)}><span>▾</span><small>显示桌面</small></button>
+        <button onClick={() => active ? setMinimized(true) : undefined}><span>▾</span><small>显示桌面</small></button>
       </footer>
     </main>
   );
