@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type AppId = 'welcome' | 'about' | 'work' | 'notes' | 'contact' | 'settings';
 
@@ -23,16 +23,66 @@ export default function Home() {
   const [time, setTime] = useState('');
   const [accent, setAccent] = useState<'violet' | 'teal' | 'coral'>('violet');
   const [startOpen, setStartOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [started, setStarted] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const successAudio = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const update = () => setTime(new Intl.DateTimeFormat('zh-CN', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }).format(new Date()));
     update(); const id = window.setInterval(update, 30000); return () => clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    if (!started) return;
+    const startedAt = performance.now();
+    const duration = 2300;
+    let frame = 0;
+    const tick = (now: number) => {
+      const elapsed = Math.min((now - startedAt) / duration, 1);
+      setProgress(Math.round((1 - Math.pow(1 - elapsed, 3)) * 100));
+      if (elapsed < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    const finish = window.setTimeout(() => setLoading(false), duration + 650);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(finish); };
+  }, [started]);
+
+  useEffect(() => {
+    if (loading || !started || !successAudio.current) return;
+    successAudio.current.currentTime = 0;
+    successAudio.current.volume = 0.42;
+    void successAudio.current.play();
+  }, [loading, started]);
+
+  const startExperience = () => {
+    if (started) return;
+    const audio = new Audio('/audio/success-01.wav');
+    audio.preload = 'auto'; audio.volume = 0;
+    successAudio.current = audio;
+    void audio.play().then(() => { audio.pause(); audio.currentTime = 0; audio.volume = 0.42; });
+    setStarted(true);
+  };
+
   const openApp = (id: AppId) => { setActive(id); setStartOpen(false); };
 
   return (
-    <main className={`desktop accent-${accent}`} onClick={() => startOpen && setStartOpen(false)}>
+    <main className={`desktop accent-${accent} ${loading ? 'is-loading' : 'is-ready'}`} onClick={() => startOpen && setStartOpen(false)}>
+      <div className={`preloader ${started ? 'preloader--started' : ''} ${loading ? '' : 'preloader--leaving'}`} aria-hidden={!loading} aria-live="polite">
+        <div className="preloader-sky" aria-hidden="true"><i /><i /><i /></div>
+        <button className="preloader-intro" type="button" onClick={(event) => { event.stopPropagation(); startExperience(); }}>
+          <span className="intro-logo">YY.OS</span>
+          <strong>启动数字岛屿</strong>
+          <small>CLICK TO ENTER</small>
+        </button>
+        <div className="preloader-console">
+          <div className="boot-line"><span>YOURNAME.SPACE</span><b>BOOTING...</b></div>
+          <div className="preloader-track"><i style={{ transform: `scaleX(${progress / 100})` }} /></div>
+          <div className="console-meta"><span>LOADING CREATIVE_DESKTOP.EXE</span><b>{String(progress).padStart(3, '0')}%</b></div>
+          <div className="boot-files"><span>PIXEL_ISLAND.PNG</span><span>PORTFOLIO.DAT</span><span>MEMORIES.LOG</span></div>
+        </div>
+        <div className="preloader-credit"><span>© 2026 YOUR NAME</span><span>YY.OS VERSION 1.0</span></div>
+      </div>
       <header className="system-bar">
         <button className="brand-button" onClick={(e) => { e.stopPropagation(); setStartOpen(!startOpen); }}>▰ <b>YY.OS</b></button>
         <nav><button onClick={() => openApp('work')}>作品</button><button onClick={() => openApp('about')}>关于</button><button onClick={() => openApp('notes')}>日志</button><button onClick={() => openApp('contact')}>联系</button></nav>
