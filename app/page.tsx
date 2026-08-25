@@ -27,6 +27,7 @@ export default function Home() {
   const [started, setStarted] = useState(false);
   const [progress, setProgress] = useState(0);
   const successAudio = useRef<HTMLAudioElement | null>(null);
+  const clickAudio = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const update = () => setTime(new Intl.DateTimeFormat('zh-CN', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }).format(new Date()));
@@ -54,6 +55,22 @@ export default function Home() {
     successAudio.current.volume = 0.42;
     void successAudio.current.play();
   }, [loading, started]);
+
+  useEffect(() => {
+    const audio = new Audio('/audio/click-2note.wav');
+    audio.preload = 'auto';
+    audio.volume = 0.18;
+    clickAudio.current = audio;
+    const playClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('button, a, [role="button"]')) return;
+      audio.pause();
+      audio.currentTime = 0;
+      void audio.play().catch(() => undefined);
+    };
+    document.addEventListener('click', playClick, true);
+    return () => document.removeEventListener('click', playClick, true);
+  }, []);
 
   const startExperience = () => {
     if (started) return;
