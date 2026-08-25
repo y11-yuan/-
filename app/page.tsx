@@ -28,7 +28,9 @@ export default function Home() {
   const [started, setStarted] = useState(false);
   const [progress, setProgress] = useState(0);
   const successAudio = useRef<HTMLAudioElement | null>(null);
-  const clickAudio = useRef<HTMLAudioElement | null>(null);
+  const singleClickAudio = useRef<HTMLAudioElement | null>(null);
+  const doubleClickAudio = useRef<HTMLAudioElement | null>(null);
+  const clickTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const update = () => setTime(new Intl.DateTimeFormat('zh-CN', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }).format(new Date()));
@@ -59,20 +61,42 @@ export default function Home() {
 
   useEffect(() => {
     if (loading || !started) return;
-    const audio = new Audio('/audio/click-2note.wav');
-    audio.preload = 'auto';
-    audio.volume = 0.18;
-    clickAudio.current = audio;
-    const playClick = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (!target?.closest('.desktop-icon')) return;
-      audio.pause();
-      audio.currentTime = 0;
-      void audio.play().catch(() => undefined);
+    const single = new Audio('/audio/click-single.wav');
+    const double = new Audio('/audio/click-double.wav');
+    [single, double].forEach((audio) => { audio.preload = 'auto'; audio.volume = 0.18; audio.load(); });
+    singleClickAudio.current = single;
+    doubleClickAudio.current = double;
+    return () => {
+      if (clickTimer.current !== null) window.clearTimeout(clickTimer.current);
+      singleClickAudio.current = null;
+      doubleClickAudio.current = null;
     };
-    document.addEventListener('click', playClick, true);
-    return () => document.removeEventListener('click', playClick, true);
   }, [loading, started]);
+
+  const playClickAudio = (audio: HTMLAudioElement | null) => {
+    if (loading || !started || !audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+    void audio.play().catch(() => undefined);
+  };
+
+  const selectDesktopIcon = (id: AppId) => {
+    setSelectedIcon(id);
+    if (clickTimer.current !== null) window.clearTimeout(clickTimer.current);
+    clickTimer.current = window.setTimeout(() => {
+      playClickAudio(singleClickAudio.current);
+      clickTimer.current = null;
+    }, 230);
+  };
+
+  const openDesktopIcon = (id: AppId) => {
+    if (clickTimer.current !== null) {
+      window.clearTimeout(clickTimer.current);
+      clickTimer.current = null;
+    }
+    playClickAudio(doubleClickAudio.current);
+    openApp(id);
+  };
 
   const startExperience = () => {
     if (started) return;
@@ -115,7 +139,7 @@ export default function Home() {
       </div>}
 
       <section className="desktop-icons" aria-label="桌面应用">
-        {apps.map((app, index) => <button className={`desktop-icon ${selectedIcon === app.id ? 'is-selected' : ''}`} key={app.id} aria-label={`${app.label}，双击打开`} onDoubleClick={() => openApp(app.id)} onClick={(event) => { event.stopPropagation(); setSelectedIcon(app.id); }} onKeyDown={(event) => { if (event.key === 'Enter') openApp(app.id); }} style={{ '--i': index } as React.CSSProperties}>
+        {apps.map((app, index) => <button className={`desktop-icon ${selectedIcon === app.id ? 'is-selected' : ''}`} key={app.id} aria-label={`${app.label}，双击打开`} onDoubleClick={(event) => { event.stopPropagation(); openDesktopIcon(app.id); }} onClick={(event) => { event.stopPropagation(); selectDesktopIcon(app.id); }} onKeyDown={(event) => { if (event.key === 'Enter') openApp(app.id); }} style={{ '--i': index } as React.CSSProperties}>
           <span className={`pixel-icon icon-${app.id}`} aria-hidden="true">{app.icon}</span><b>{app.label}</b>
         </button>)}
       </section>
