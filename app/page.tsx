@@ -22,6 +22,7 @@ export default function Home() {
   const [active, setActive] = useState<AppId | null>('welcome');
   const [time, setTime] = useState('');
   const [appearance, setAppearance] = useState<'day' | 'night'>('night');
+  const [wallpaper, setWallpaper] = useState<'island' | 'beach' | 'city'>('island');
   const [startOpen, setStartOpen] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState<AppId | null>(null);
   const [minimized, setMinimized] = useState(false);
@@ -139,7 +140,7 @@ export default function Home() {
   };
 
   return (
-    <main className={`desktop theme-${appearance} ${loading ? 'is-loading' : 'is-ready'}`} onClick={() => { if (startOpen) setStartOpen(false); setSelectedIcon(null); }}>
+    <main className={`desktop theme-${appearance} wallpaper-${wallpaper} ${loading ? 'is-loading' : 'is-ready'}`} onClick={() => { if (startOpen) setStartOpen(false); setSelectedIcon(null); }}>
       <div className={`preloader ${started ? 'preloader--started' : ''} ${loading ? '' : 'preloader--leaving'}`} aria-hidden={!loading} aria-live="polite">
         <div className="preloader-sky" aria-hidden="true"><i /><i /><i /></div>
         <button className="preloader-intro" type="button" onClick={(event) => { event.stopPropagation(); startExperience(); }}>
@@ -184,7 +185,7 @@ export default function Home() {
           {active === 'work' && <Work />}
           {active === 'notes' && <Notes />}
           {active === 'contact' && <Contact />}
-          {active === 'settings' && <Settings appearance={appearance} setAppearance={setAppearance} />}
+          {active === 'settings' && <Settings appearance={appearance} setAppearance={setAppearance} wallpaper={wallpaper} setWallpaper={setWallpaper} />}
         </div>
         <div className="window-status">1 个项目　│　状态：准备好探索</div>
       </section>}
@@ -204,4 +205,4 @@ function About() { return <div className="document-app"><aside><div className="a
 function Work() { const items=[['01','SILENT OBJECTS','ART DIRECTION','coral'],['02','A PLACE TO PAUSE','DIGITAL EXPERIENCE','aqua'],['03','FIELD NOTES','IDENTITY / EDITORIAL','purple']]; return <div className="work-app"><div className="folder-heading"><div><p className="pixel-kicker">SELECTED WORK</p><h2>作品档案</h2></div><span>3 ITEMS</span></div><div className="project-grid">{items.map(x=><button key={x[0]}><div className={`project-thumb ${x[3]}`}><b>{x[0]}</b><i /></div><h3>{x[1]}</h3><p>{x[2]} · 2026</p></button>)}</div></div> }
 function Notes() { return <div className="notes-app"><div className="note yellow"><b>08.25</b><p>保持好奇。<br />把复杂的事情做得简单，但别让它失去灵魂。</p></div><div className="note pink"><b>NOW PLAYING</b><p>新的个人网站<br />████████░░ 80%</p></div><div className="note blue"><b>INSPIRATION.LOG</b><p>海风、旧电脑、像素游戏、编辑设计、偶然发现的小快乐。</p></div></div> }
 function Contact() { return <div className="contact-app"><p className="pixel-kicker">NEW MESSAGE</p><h2>一起做点<br />有意思的事。</h2><p>如果你有一个想法、项目，或者只想打个招呼，欢迎来信。</p><a href="mailto:hello@example.com">HELLO@EXAMPLE.COM　↗</a><div className="social-row"><a href="#">INSTAGRAM</a><a href="#">LINKEDIN</a><a href="#">XIAOHONGSHU</a></div></div> }
-function Settings({ appearance, setAppearance }: { appearance: 'day' | 'night'; setAppearance: (value: 'day' | 'night') => void }) { const choices = [{ id: 'day' as const, icon: '☀', label: '白天', english: 'DAY' }, { id: 'night' as const, icon: '☾', label: '黑夜', english: 'NIGHT' }]; return <div className="settings-app"><p className="pixel-kicker">APPEARANCE</p><h2>外观选择</h2><div className="appearance-options">{choices.map(choice => <button key={choice.id} className={`${choice.id} ${appearance === choice.id ? 'selected' : ''}`} onClick={() => setAppearance(choice.id)} aria-pressed={appearance === choice.id}><i>{choice.icon}</i><b>{choice.label}</b><small>{choice.english}</small></button>)}</div><div className="setting-row"><span>当前外观</span><b>{appearance === 'night' ? '黑夜' : '白天'}</b></div><div className="setting-row"><span>像素渲染</span><b>已开启</b></div><div className="setting-row"><span>桌面壁纸</span><b>PIXEL ISLAND</b></div></div> }
+function Settings({ appearance, setAppearance, wallpaper, setWallpaper }: { appearance: 'day' | 'night'; setAppearance: (value: 'day' | 'night') => void; wallpaper: 'island' | 'beach' | 'city'; setWallpaper: (value: 'island' | 'beach' | 'city') => void }) { const choices = [{ id: 'day' as const, icon: '☀', label: '白天', english: 'DAY' }, { id: 'night' as const, icon: '☾', label: '黑夜', english: 'NIGHT' }]; const wallpapers = [{ id: 'island' as const, label: '像素岛屿' }, { id: 'beach' as const, label: '椰岛沙滩' }, { id: 'city' as const, label: '城市剪影' }]; return <div className="settings-app"><p className="pixel-kicker">APPEARANCE</p><h2>外观选择</h2><div className="appearance-options">{choices.map(choice => <button key={choice.id} className={`${choice.id} ${appearance === choice.id ? 'selected' : ''}`} onClick={() => setAppearance(choice.id)} aria-pressed={appearance === choice.id}><i>{choice.icon}</i><b>{choice.label}</b><small>{choice.english}</small></button>)}</div><div className="setting-row"><span>当前外观</span><b>{appearance === 'night' ? '黑夜' : '白天'}</b></div><div className="setting-row"><span>像素渲染</span><b>已开启</b></div><p className="wallpaper-heading">桌面壁纸</p><div className="wallpaper-options">{wallpapers.map(choice => <button key={choice.id} className={`${choice.id} ${wallpaper === choice.id ? 'selected' : ''}`} onClick={() => setWallpaper(choice.id)} aria-pressed={wallpaper === choice.id}><i /><b>{choice.label}</b></button>)}</div></div> }
