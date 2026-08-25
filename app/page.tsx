@@ -60,18 +60,12 @@ export default function Home() {
   }, [loading, started]);
 
   useEffect(() => {
-    if (loading || !started) return;
-    const single = new Audio('/audio/click-single.wav');
-    const double = new Audio('/audio/click-double.wav');
-    [single, double].forEach((audio) => { audio.preload = 'auto'; audio.volume = 0.18; audio.load(); });
-    singleClickAudio.current = single;
-    doubleClickAudio.current = double;
     return () => {
       if (clickTimer.current !== null) window.clearTimeout(clickTimer.current);
       singleClickAudio.current = null;
       doubleClickAudio.current = null;
     };
-  }, [loading, started]);
+  }, []);
 
   const playClickAudio = (audio: HTMLAudioElement | null) => {
     if (loading || !started || !audio) return;
@@ -104,6 +98,19 @@ export default function Home() {
     audio.preload = 'auto'; audio.volume = 0;
     successAudio.current = audio;
     void audio.play().then(() => { audio.pause(); audio.currentTime = 0; audio.volume = 0.42; });
+    const single = new Audio('/audio/click-single.wav');
+    const double = new Audio('/audio/click-double.wav');
+    [single, double].forEach((click) => {
+      click.preload = 'auto';
+      click.volume = 0;
+      void click.play().then(() => {
+        click.pause();
+        click.currentTime = 0;
+        click.volume = 0.18;
+      }).catch(() => { click.volume = 0.18; });
+    });
+    singleClickAudio.current = single;
+    doubleClickAudio.current = double;
     setStarted(true);
   };
 
