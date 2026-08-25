@@ -37,3 +37,7 @@ next-env.d.ts
 /outputs/
 /work/
 *.tsbuildinfo
+
+# local audio experiments (production assets live in site-public/audio)
+/public/audio/
+/scripts/
