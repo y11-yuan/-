@@ -33,6 +33,7 @@ export default function Home() {
   const singleClickAudio = useRef<HTMLAudioElement | null>(null);
   const doubleClickAudio = useRef<HTMLAudioElement | null>(null);
   const clickTimer = useRef<number | null>(null);
+  const lastWindowControl = useRef<{ name: string; at: number }>({ name: '', at: 0 });
 
   useEffect(() => {
     const update = () => setTime(new Intl.DateTimeFormat('zh-CN', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }).format(new Date()));
@@ -130,6 +131,13 @@ export default function Home() {
     setMaximized(false);
   };
 
+  const runWindowControl = (name: 'close' | 'minimize' | 'maximize', action: () => void) => {
+    const now = performance.now();
+    if (lastWindowControl.current.name === name && now - lastWindowControl.current.at < 280) return;
+    lastWindowControl.current = { name, at: now };
+    action();
+  };
+
   return (
     <main className={`desktop theme-${appearance} ${loading ? 'is-loading' : 'is-ready'}`} onClick={() => { if (startOpen) setStartOpen(false); setSelectedIcon(null); }}>
       <div className={`preloader ${started ? 'preloader--started' : ''} ${loading ? '' : 'preloader--leaving'}`} aria-hidden={!loading} aria-live="polite">
@@ -168,7 +176,7 @@ export default function Home() {
       <div className="desktop-stamp"><small>WELCOME TO</small><strong>MY LITTLE<br />DIGITAL ISLAND</strong><span>EST. 2026</span></div>
 
       {active && !minimized && <section className={`window ${maximized ? 'is-maximized' : ''}`} role="dialog" aria-label={titles[active]}>
-        <div className="window-titlebar"><div className="traffic"><button className="traffic-close" aria-label="关闭窗口" title="关闭" onClick={closeWindow} /><button className="traffic-minimize" aria-label="最小化窗口" title="最小化" onClick={() => setMinimized(true)} /><button className="traffic-maximize" aria-label={maximized ? '还原窗口' : '最大化窗口'} title={maximized ? '还原' : '最大化'} onClick={() => setMaximized(value => !value)} /></div><b>{titles[active]}</b><span>{maximized ? '▣' : '▧'}</span></div>
+        <div className="window-titlebar"><div className="traffic"><button type="button" className="traffic-close" aria-label="关闭窗口" title="关闭" onClick={(event) => { event.stopPropagation(); runWindowControl('close', closeWindow); }} /><button type="button" className="traffic-minimize" aria-label="最小化窗口" title="最小化" onClick={(event) => { event.stopPropagation(); runWindowControl('minimize', () => setMinimized(true)); }} /><button type="button" className="traffic-maximize" aria-label={maximized ? '还原窗口' : '最大化窗口'} title={maximized ? '还原' : '最大化'} onClick={(event) => { event.stopPropagation(); runWindowControl('maximize', () => setMaximized(value => !value)); }} /></div><b>{titles[active]}</b><span>{maximized ? '▣' : '▧'}</span></div>
         <div className="window-toolbar"><button>←</button><button>→</button><div>yy://desktop/{active}</div><button>☆</button></div>
         <div className="window-content">
           {active === 'welcome' && <Welcome onExplore={() => openApp('work')} />}
