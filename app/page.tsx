@@ -57,6 +57,7 @@ export default function Home() {
   }, [loading, started]);
 
   useEffect(() => {
+    if (loading || !started) return;
     const audio = new Audio('/audio/click-2note.wav');
     audio.preload = 'auto';
     audio.volume = 0.18;
@@ -70,7 +71,7 @@ export default function Home() {
     };
     document.addEventListener('click', playClick, true);
     return () => document.removeEventListener('click', playClick, true);
-  }, []);
+  }, [loading, started]);
 
   const startExperience = () => {
     if (started) return;
