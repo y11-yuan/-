@@ -36,6 +36,8 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+/audio-previews/
+/release/
 *.tsbuildinfo
 
 # local audio experiments (production assets live in site-public/audio)
