@@ -24,3 +24,9 @@ export async function createMessage(name: string | null, content: string): Promi
   const result = await db.prepare('INSERT INTO guest_messages (display_name, content, created_at) VALUES (?, ?, ?)').bind(name, content, createdAt).run();
   return { id: Number(result.meta.last_row_id), name, content, createdAt };
 }
+
+export async function deleteMessage(id: number): Promise<boolean> {
+  const db = await database();
+  const result = await db.prepare('DELETE FROM guest_messages WHERE id = ?').bind(id).run();
+  return Number(result.meta.changes) > 0;
+}

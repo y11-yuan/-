@@ -213,11 +213,14 @@ function Notes() {
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState('');
+  const [canManage, setCanManage] = useState(false);
+  const [draggedMessage, setDraggedMessage] = useState<number | null>(null);
+  const [trashActive, setTrashActive] = useState(false);
 
   useEffect(() => {
     let active = true;
     fetch('/api/messages').then(response => response.ok ? response.json() : Promise.reject()).then(data => {
-      if (active && Array.isArray(data.messages)) setMessages(data.messages);
+      if (active && Array.isArray(data.messages)) { setMessages(data.messages); setCanManage(data.canManage === true); }
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);
@@ -239,13 +242,29 @@ function Notes() {
     } finally { setSending(false); }
   };
 
+  const discardMessage = async (id: number) => {
+    const message = messages.find(item => item.id === id);
+    if (!message || !window.confirm(`确定要删除${message.name ? `“${message.name}”的` : '这条匿名'}留言吗？`)) return;
+    setStatus('');
+    try {
+      const response = await fetch(`/api/messages?id=${id}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '删除失败');
+      setMessages(current => current.filter(item => item.id !== id));
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : '删除失败，请稍后重试');
+    } finally { setDraggedMessage(null); setTrashActive(false); }
+  };
+
   const colors = ['yellow', 'pink', 'blue'];
   return <div className="notes-app">
     <button className="message-button" type="button" onClick={() => setComposerOpen(true)}>＋ 写留言</button>
     <div className="note yellow"><b>08.25</b><p>保持好奇。<br />把复杂的事情做得简单，但别让它失去灵魂。</p></div>
     <div className="note pink"><b>NOW PLAYING</b><p>新的个人网站<br />████████░░ 80%</p></div>
     <div className="note blue"><b>INSPIRATION.LOG</b><p>海风、旧电脑、像素游戏、编辑设计、偶然发现的小快乐。</p></div>
-    {messages.map((message, index) => <div className={`note guest-note ${colors[index % colors.length]}`} key={message.id}><b>{message.name || '匿名访客'} · {new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(message.createdAt))}</b><p>{message.content}</p></div>)}
+    {messages.map((message, index) => <div className={`note guest-note ${colors[index % colors.length]} ${draggedMessage === message.id ? 'is-dragging' : ''}`} key={message.id} draggable={canManage} onDragStart={event => { setDraggedMessage(message.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(message.id)); }} onDragEnd={() => { setDraggedMessage(null); setTrashActive(false); }} title={canManage ? '拖到垃圾箱可删除' : undefined}><b>{message.name || '匿名访客'} · {new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(message.createdAt))}</b><p>{message.content}</p></div>)}
+    {canManage && <div className={`pixel-trash ${trashActive ? 'is-active' : ''}`} role="button" tabIndex={0} aria-label="垃圾箱，将留言拖到这里删除" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setTrashActive(true); }} onDragLeave={() => setTrashActive(false)} onDrop={event => { event.preventDefault(); const id = Number(event.dataTransfer.getData('text/plain') || draggedMessage); if (Number.isInteger(id)) void discardMessage(id); }}><span className="trash-lid" /><span className="trash-body"><i /><i /><i /></span><b>{trashActive ? '松开删除' : '垃圾箱'}</b></div>}
+    {!composerOpen && status && <p className="message-wall-status" role="alert">{status}</p>}
     {composerOpen && <div className="message-layer" role="presentation" onMouseDown={() => setComposerOpen(false)}><form className="message-composer" onSubmit={submitMessage} onMouseDown={event => event.stopPropagation()} aria-label="写留言">
       <div className="message-composer-title"><b>新建留言便签</b><button type="button" onClick={() => setComposerOpen(false)} aria-label="关闭留言表单">×</button></div>
       <fieldset><legend>留言方式</legend><label><input type="radio" name="message-mode" checked={mode === 'anonymous'} onChange={() => setMode('anonymous')} /> 匿名</label><label><input type="radio" name="message-mode" checked={mode === 'named'} onChange={() => setMode('named')} /> 实名</label></fieldset>
