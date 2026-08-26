@@ -1,21 +1,16 @@
-import { env } from 'cloudflare:workers';
 import { createMessage, deleteMessage, listMessages } from '../../../db/messages';
-
-function canManage(request: Request) {
-  const userId = request.headers.get('oai-authenticated-user-id');
-  return Boolean(userId && env.ADMIN_USER_ID && userId === env.ADMIN_USER_ID);
-}
+import { isManagerRequest } from '../../../db/manager-auth';
 
 export async function GET(request: Request) {
   try {
-    return Response.json({ messages: await listMessages(), canManage: canManage(request) });
+    return Response.json({ messages: await listMessages(), canManage: await isManagerRequest(request) });
   } catch {
     return Response.json({ error: '暂时无法读取留言' }, { status: 503 });
   }
 }
 
 export async function DELETE(request: Request) {
-  if (!canManage(request)) return Response.json({ error: '只有站点管理者可以删除留言' }, { status: 403 });
+  if (!await isManagerRequest(request)) return Response.json({ error: '只有站点管理者可以删除留言' }, { status: 403 });
   const id = Number(new URL(request.url).searchParams.get('id'));
   if (!Number.isInteger(id) || id < 1) return Response.json({ error: '留言编号无效' }, { status: 400 });
   try {

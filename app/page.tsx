@@ -30,6 +30,11 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [started, setStarted] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [messageGateOpen, setMessageGateOpen] = useState(false);
+  const [messageLoginOpen, setMessageLoginOpen] = useState(false);
+  const [managerPassword, setManagerPassword] = useState('');
+  const [loginStatus, setLoginStatus] = useState('');
+  const [loggingIn, setLoggingIn] = useState(false);
   const successAudio = useRef<HTMLAudioElement | null>(null);
   const singleClickAudio = useRef<HTMLAudioElement | null>(null);
   const doubleClickAudio = useRef<HTMLAudioElement | null>(null);
@@ -119,11 +124,32 @@ export default function Home() {
   };
 
   const openApp = (id: AppId) => {
+    if (id === 'notes') { setMessageGateOpen(true); setMessageLoginOpen(false); setManagerPassword(''); setLoginStatus(''); return; }
+    enterApp(id);
+  };
+
+  const enterApp = (id: AppId) => {
     setActive(id);
     setMinimized(false);
     setMaximized(false);
     setStartOpen(false);
     setSelectedIcon(null);
+  };
+
+  const enterMessagesAsGuest = async () => {
+    await fetch('/api/manager/logout', { method: 'POST' }).catch(() => undefined);
+    setMessageGateOpen(false); enterApp('notes');
+  };
+
+  const loginManager = async (event: React.FormEvent) => {
+    event.preventDefault(); setLoggingIn(true); setLoginStatus('');
+    try {
+      const response = await fetch('/api/manager/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: managerPassword }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '登录失败');
+      setMessageGateOpen(false); setManagerPassword(''); enterApp('notes');
+    } catch (error) { setLoginStatus(error instanceof Error ? error.message : '登录失败'); }
+    finally { setLoggingIn(false); }
   };
 
   const closeWindow = () => {
@@ -167,6 +193,11 @@ export default function Home() {
         {apps.map(app => <button key={app.id} onClick={() => openApp(app.id)}><span>{app.icon}</span>{app.label}</button>)}
         <p>YY.OS v1.0 · 2026</p>
       </div>}
+
+      {messageGateOpen && <div className="message-gate-layer" onMouseDown={() => setMessageGateOpen(false)}><section className="message-gate" onMouseDown={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="选择留言身份">
+        <div className="message-gate-title"><b>访问访客留言</b><button type="button" onClick={() => setMessageGateOpen(false)}>×</button></div>
+        {!messageLoginOpen ? <><p>请选择进入方式</p><div className="message-gate-options"><button type="button" onClick={() => setMessageLoginOpen(true)}><span>◆</span><b>登录</b><small>进入管理者界面</small></button><button type="button" onClick={() => void enterMessagesAsGuest()}><span>☺</span><b>访客</b><small>直接查看与留言</small></button></div></> : <form onSubmit={loginManager}><button className="message-gate-back" type="button" onClick={() => { setMessageLoginOpen(false); setLoginStatus(''); }}>← 返回选择</button><label>管理密码<input type="password" value={managerPassword} onChange={event => setManagerPassword(event.target.value)} autoFocus autoComplete="current-password" /></label>{loginStatus && <p className="message-login-status" role="alert">{loginStatus}</p>}<button className="message-login-submit" type="submit" disabled={loggingIn}>{loggingIn ? '正在验证…' : '登录管理界面'}</button></form>}
+      </section></div>}
 
       <section className="desktop-icons" aria-label="桌面应用">
         {apps.map((app, index) => <button className={`desktop-icon ${selectedIcon === app.id ? 'is-selected' : ''}`} key={app.id} aria-label={`${app.label}，双击打开`} onDoubleClick={(event) => { event.stopPropagation(); openDesktopIcon(app.id); }} onClick={(event) => { event.stopPropagation(); selectDesktopIcon(app.id); }} onKeyDown={(event) => { if (event.key === 'Enter') openApp(app.id); }} style={{ '--i': index } as React.CSSProperties}>
