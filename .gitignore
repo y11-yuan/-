@@ -25,6 +25,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+preview*.log
+__pycache__/
+*.pyc
 
 # local environment
 .env*
@@ -38,8 +41,8 @@ next-env.d.ts
 /work/
 /audio-previews/
 /release/
+/.preview-data/
 *.tsbuildinfo
 
-# local audio experiments (production assets live in site-public/audio)
-/public/audio/
+# local audio experiments live outside public; production assets in public are tracked
 /scripts/
