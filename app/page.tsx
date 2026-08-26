@@ -8,14 +8,14 @@ const apps: { id: AppId; label: string; icon: string }[] = [
   { id: 'welcome', label: '欢迎', icon: '▤' },
   { id: 'about', label: '关于我', icon: '☺' },
   { id: 'work', label: '作品集', icon: '▣' },
-  { id: 'notes', label: '笔记', icon: '✎' },
+  { id: 'notes', label: '留言', icon: '✎' },
   { id: 'contact', label: '联系我', icon: '✉' },
   { id: 'settings', label: '桌面设置', icon: '⚙' },
 ];
 
 const titles: Record<AppId, string> = {
   welcome: '欢迎来到我的桌面', about: '关于我.txt', work: '作品集 / Portfolio',
-  notes: '灵感笔记', contact: '联系我.exe', settings: '桌面设置',
+  notes: '访客留言', contact: '联系我.exe', settings: '桌面设置',
 };
 
 export default function Home() {
@@ -158,7 +158,7 @@ export default function Home() {
       </div>
       <header className="system-bar">
         <button className="brand-button" onClick={(e) => { e.stopPropagation(); setStartOpen(!startOpen); }}>▰ <b>YY.OS</b></button>
-        <nav><button onClick={() => openApp('work')}>作品</button><button onClick={() => openApp('about')}>关于</button><button onClick={() => openApp('notes')}>日志</button><button onClick={() => openApp('contact')}>联系</button></nav>
+        <nav><button onClick={() => openApp('work')}>作品</button><button onClick={() => openApp('about')}>关于</button><button onClick={() => openApp('notes')}>留言</button><button onClick={() => openApp('contact')}>联系</button></nav>
         <div className="system-status"><span className="status-dot" /> ONLINE　{time}</div>
       </header>
 
@@ -203,6 +203,59 @@ export default function Home() {
 function Welcome({ onExplore }: { onExplore: () => void }) { return <div className="welcome-app"><div className="welcome-copy"><p className="pixel-kicker">HELLO, WORLD!</p><h1>欢迎来到<br /><em>我的数字岛屿</em></h1><p>这里收藏着我的作品、想法与正在发生的小事。像逛一台旧电脑那样，随意点开看看吧。</p><button className="pixel-button" onClick={onExplore}>打开作品集 →</button></div><div className="pixel-portrait"><div className="sun" /><div className="avatar">YY</div><p>袁玥<br /><span>CREATIVE / DESIGNER</span></p></div></div> }
 function About() { return <div className="document-app"><aside><div className="avatar-small">YY</div><b>袁玥</b><small>独立创意工作者</small><hr /><p>📍 Shanghai</p><p>● Available</p></aside><article><p className="pixel-kicker">README.TXT</p><h2>你好，我是<br />袁玥。</h2><p>我在策略、文化与设计的交汇处工作，把复杂的想法变成简单、有人情味且令人记住的体验。</p><div className="skill-list"><span>品牌设计</span><span>数字体验</span><span>艺术指导</span><span>编辑设计</span></div><p className="placeholder-note">这是一段临时介绍，之后会替换成你的真实经历与故事。</p></article></div> }
 function Work() { const items=[['01','数字交互作品','ART DIRECTION','coral','/projects/digital-interaction.webp'],['02','AI产品','DIGITAL EXPERIENCE','aqua','/projects/ai-product.webp'],['03','建筑设计作品','IDENTITY / EDITORIAL','purple','/projects/architecture-design.webp']]; return <div className="work-app"><div className="folder-heading"><div><p className="pixel-kicker">SELECTED WORK</p><h2>作品档案</h2></div><span>3 ITEMS</span></div><div className="project-grid">{items.map(x=><button key={x[0]}><div className={`project-thumb ${x[3]}`}><b>{x[0]}</b><img src={x[4]} alt="" /></div><h3>{x[1]}</h3><p>{x[2]} · 2026</p></button>)}</div></div> }
-function Notes() { return <div className="notes-app"><div className="note yellow"><b>08.25</b><p>保持好奇。<br />把复杂的事情做得简单，但别让它失去灵魂。</p></div><div className="note pink"><b>NOW PLAYING</b><p>新的个人网站<br />████████░░ 80%</p></div><div className="note blue"><b>INSPIRATION.LOG</b><p>海风、旧电脑、像素游戏、编辑设计、偶然发现的小快乐。</p></div></div> }
+type GuestMessage = { id: number; name: string | null; content: string; createdAt: string };
+
+function Notes() {
+  const [messages, setMessages] = useState<GuestMessage[]>([]);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [mode, setMode] = useState<'anonymous' | 'named'>('anonymous');
+  const [name, setName] = useState('');
+  const [content, setContent] = useState('');
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/messages').then(response => response.ok ? response.json() : Promise.reject()).then(data => {
+      if (active && Array.isArray(data.messages)) setMessages(data.messages);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  const submitMessage = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setStatus('');
+    if (!content.trim()) return setStatus('请写下留言内容');
+    if (mode === 'named' && !name.trim()) return setStatus('请填写你的名字');
+    setSending(true);
+    try {
+      const response = await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, name, content }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '留言发送失败');
+      setMessages(current => [data.message, ...current]);
+      setContent(''); setName(''); setMode('anonymous'); setComposerOpen(false);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : '留言发送失败，请稍后重试');
+    } finally { setSending(false); }
+  };
+
+  const colors = ['yellow', 'pink', 'blue'];
+  return <div className="notes-app">
+    <button className="message-button" type="button" onClick={() => setComposerOpen(true)}>＋ 写留言</button>
+    <div className="note yellow"><b>08.25</b><p>保持好奇。<br />把复杂的事情做得简单，但别让它失去灵魂。</p></div>
+    <div className="note pink"><b>NOW PLAYING</b><p>新的个人网站<br />████████░░ 80%</p></div>
+    <div className="note blue"><b>INSPIRATION.LOG</b><p>海风、旧电脑、像素游戏、编辑设计、偶然发现的小快乐。</p></div>
+    {messages.map((message, index) => <div className={`note guest-note ${colors[index % colors.length]}`} key={message.id}><b>{message.name || '匿名访客'} · {new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(message.createdAt))}</b><p>{message.content}</p></div>)}
+    {composerOpen && <div className="message-layer" role="presentation" onMouseDown={() => setComposerOpen(false)}><form className="message-composer" onSubmit={submitMessage} onMouseDown={event => event.stopPropagation()} aria-label="写留言">
+      <div className="message-composer-title"><b>新建留言便签</b><button type="button" onClick={() => setComposerOpen(false)} aria-label="关闭留言表单">×</button></div>
+      <fieldset><legend>留言方式</legend><label><input type="radio" name="message-mode" checked={mode === 'anonymous'} onChange={() => setMode('anonymous')} /> 匿名</label><label><input type="radio" name="message-mode" checked={mode === 'named'} onChange={() => setMode('named')} /> 实名</label></fieldset>
+      {mode === 'named' && <label className="message-field">你的名字<input value={name} onChange={event => setName(event.target.value)} maxLength={24} autoComplete="name" /></label>}
+      <label className="message-field">留言内容<textarea value={content} onChange={event => setContent(event.target.value)} maxLength={180} rows={5} autoFocus /></label>
+      <div className="message-count">{content.length} / 180</div>
+      {status && <p className="message-status" role="alert">{status}</p>}
+      <button className="message-submit" type="submit" disabled={sending}>{sending ? '正在贴上便签…' : '贴到留言墙'}</button>
+    </form></div>}
+  </div>;
+}
 function Contact() { return <div className="contact-app"><p className="pixel-kicker">NEW MESSAGE</p><h2>一起做点<br />有意思的事。</h2><p>如果你有一个想法、项目，或者只想打个招呼，欢迎来信。</p><a href="mailto:hello@example.com">HELLO@EXAMPLE.COM　↗</a><div className="social-row"><a href="#">INSTAGRAM</a><a href="#">LINKEDIN</a><a href="#">XIAOHONGSHU</a></div></div> }
 function Settings({ appearance, setAppearance, wallpaper, setWallpaper }: { appearance: 'day' | 'night'; setAppearance: (value: 'day' | 'night') => void; wallpaper: 'island' | 'beach' | 'city'; setWallpaper: (value: 'island' | 'beach' | 'city') => void }) { const choices = [{ id: 'day' as const, icon: '☀', label: '白天', english: 'DAY' }, { id: 'night' as const, icon: '☾', label: '黑夜', english: 'NIGHT' }]; const wallpapers = [{ id: 'island' as const, label: '像素岛屿' }, { id: 'beach' as const, label: '椰岛沙滩' }, { id: 'city' as const, label: '城市剪影' }]; return <div className="settings-app"><p className="pixel-kicker">APPEARANCE</p><h2>外观选择</h2><div className="appearance-options">{choices.map(choice => <button key={choice.id} className={`${choice.id} ${appearance === choice.id ? 'selected' : ''}`} onClick={() => setAppearance(choice.id)} aria-pressed={appearance === choice.id}><i>{choice.icon}</i><b>{choice.label}</b><small>{choice.english}</small></button>)}</div><div className="setting-row"><span>当前外观</span><b>{appearance === 'night' ? '黑夜' : '白天'}</b></div><div className="setting-row"><span>像素渲染</span><b>已开启</b></div><p className="wallpaper-heading">桌面壁纸</p><div className="wallpaper-options">{wallpapers.map(choice => <button key={choice.id} className={`${choice.id} ${wallpaper === choice.id ? 'selected' : ''}`} onClick={() => setWallpaper(choice.id)} aria-pressed={wallpaper === choice.id}><i /><b>{choice.label}</b></button>)}</div></div> }
