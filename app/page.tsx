@@ -154,7 +154,7 @@ export default function Home() {
           <div className="console-meta"><span>LOADING CREATIVE_DESKTOP.EXE</span><b>{String(progress).padStart(3, '0')}%</b></div>
           <div className="boot-files"><span>PIXEL_ISLAND.PNG</span><span>PORTFOLIO.DAT</span><span>MEMORIES.LOG</span></div>
         </div>
-        <div className="preloader-credit"><span>© 2026 YOUR NAME</span><span>YY.OS VERSION 1.0</span></div>
+        <div className="preloader-credit"><span>© 2026 袁玥</span><span>YY.OS VERSION 1.0</span></div>
       </div>
       <header className="system-bar">
         <button className="brand-button" onClick={(e) => { e.stopPropagation(); setStartOpen(!startOpen); }}>▰ <b>YY.OS</b></button>
@@ -163,7 +163,7 @@ export default function Home() {
       </header>
 
       {startOpen && <div className="start-menu" onClick={(e) => e.stopPropagation()}>
-        <div className="start-profile"><span>YY</span><div><b>YOUR NAME</b><small>CREATIVE DESKTOP</small></div></div>
+        <div className="start-profile"><span>YY</span><div><b>袁玥</b><small>CREATIVE DESKTOP</small></div></div>
         {apps.map(app => <button key={app.id} onClick={() => openApp(app.id)}><span>{app.icon}</span>{app.label}</button>)}
         <p>YY.OS v1.0 · 2026</p>
       </div>}
@@ -200,8 +200,8 @@ export default function Home() {
   );
 }
 
-function Welcome({ onExplore }: { onExplore: () => void }) { return <div className="welcome-app"><div className="welcome-copy"><p className="pixel-kicker">HELLO, WORLD!</p><h1>欢迎来到<br /><em>我的数字岛屿</em></h1><p>这里收藏着我的作品、想法与正在发生的小事。像逛一台旧电脑那样，随意点开看看吧。</p><button className="pixel-button" onClick={onExplore}>打开作品集 →</button></div><div className="pixel-portrait"><div className="sun" /><div className="avatar">YY</div><p>YOUR NAME<br /><span>CREATIVE / DESIGNER</span></p></div></div> }
-function About() { return <div className="document-app"><aside><div className="avatar-small">YY</div><b>YOUR NAME</b><small>独立创意工作者</small><hr /><p>📍 Shanghai</p><p>● Available</p></aside><article><p className="pixel-kicker">README.TXT</p><h2>你好，我是<br />YOUR NAME。</h2><p>我在策略、文化与设计的交汇处工作，把复杂的想法变成简单、有人情味且令人记住的体验。</p><div className="skill-list"><span>品牌设计</span><span>数字体验</span><span>艺术指导</span><span>编辑设计</span></div><p className="placeholder-note">这是一段临时介绍，之后会替换成你的真实经历与故事。</p></article></div> }
+function Welcome({ onExplore }: { onExplore: () => void }) { return <div className="welcome-app"><div className="welcome-copy"><p className="pixel-kicker">HELLO, WORLD!</p><h1>欢迎来到<br /><em>我的数字岛屿</em></h1><p>这里收藏着我的作品、想法与正在发生的小事。像逛一台旧电脑那样，随意点开看看吧。</p><button className="pixel-button" onClick={onExplore}>打开作品集 →</button></div><div className="pixel-portrait"><div className="sun" /><div className="avatar">YY</div><p>袁玥<br /><span>CREATIVE / DESIGNER</span></p></div></div> }
+function About() { return <div className="document-app"><aside><div className="avatar-small">YY</div><b>袁玥</b><small>独立创意工作者</small><hr /><p>📍 Shanghai</p><p>● Available</p></aside><article><p className="pixel-kicker">README.TXT</p><h2>你好，我是<br />袁玥。</h2><p>我在策略、文化与设计的交汇处工作，把复杂的想法变成简单、有人情味且令人记住的体验。</p><div className="skill-list"><span>品牌设计</span><span>数字体验</span><span>艺术指导</span><span>编辑设计</span></div><p className="placeholder-note">这是一段临时介绍，之后会替换成你的真实经历与故事。</p></article></div> }
 function Work() { const items=[['01','SILENT OBJECTS','ART DIRECTION','coral'],['02','A PLACE TO PAUSE','DIGITAL EXPERIENCE','aqua'],['03','FIELD NOTES','IDENTITY / EDITORIAL','purple']]; return <div className="work-app"><div className="folder-heading"><div><p className="pixel-kicker">SELECTED WORK</p><h2>作品档案</h2></div><span>3 ITEMS</span></div><div className="project-grid">{items.map(x=><button key={x[0]}><div className={`project-thumb ${x[3]}`}><b>{x[0]}</b><i /></div><h3>{x[1]}</h3><p>{x[2]} · 2026</p></button>)}</div></div> }
 function Notes() { return <div className="notes-app"><div className="note yellow"><b>08.25</b><p>保持好奇。<br />把复杂的事情做得简单，但别让它失去灵魂。</p></div><div className="note pink"><b>NOW PLAYING</b><p>新的个人网站<br />████████░░ 80%</p></div><div className="note blue"><b>INSPIRATION.LOG</b><p>海风、旧电脑、像素游戏、编辑设计、偶然发现的小快乐。</p></div></div> }
 function Contact() { return <div className="contact-app"><p className="pixel-kicker">NEW MESSAGE</p><h2>一起做点<br />有意思的事。</h2><p>如果你有一个想法、项目，或者只想打个招呼，欢迎来信。</p><a href="mailto:hello@example.com">HELLO@EXAMPLE.COM　↗</a><div className="social-row"><a href="#">INSTAGRAM</a><a href="#">LINKEDIN</a><a href="#">XIAOHONGSHU</a></div></div> }
