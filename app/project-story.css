@@ -1,0 +1,74 @@
+.architecture-project .project-story {
+  max-width: none;
+  display: grid;
+  gap: 14px;
+  padding: 30px 0 24px;
+}
+
+.architecture-project .project-story > div {
+  position: relative;
+  padding: 16px 18px 18px 22px;
+  border: 2px solid var(--navy);
+  background: #fffdf5;
+  box-shadow: 5px 5px 0 #d5cebc;
+}
+
+.architecture-project .project-story > div::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 7px;
+  height: calc(100% + 4px);
+  background: var(--accent);
+  border: 2px solid var(--navy);
+}
+
+.architecture-project .project-story h3 {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27px;
+  margin: 0 0 11px;
+  padding: 5px 9px;
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 3px 3px 0 var(--accent);
+  font: 900 13px/1.15 "Courier New", "Microsoft YaHei", monospace;
+  letter-spacing: .08em;
+  image-rendering: pixelated;
+}
+
+.architecture-project .project-story h3::before {
+  content: "■";
+  margin-right: 7px;
+  color: #fff292;
+  font-size: 8px;
+}
+
+.architecture-project .project-story p {
+  max-width: 760px;
+  margin: 0;
+  color: #37425a;
+  font: 12px/1.95 "Microsoft YaHei", sans-serif;
+  letter-spacing: .025em;
+}
+
+.theme-day .architecture-project .project-story > div {
+  background: #fffdf5;
+  box-shadow: 5px 5px 0 #c9dcd8;
+}
+
+@media (max-width: 700px) {
+  .architecture-project .project-story {
+    gap: 11px;
+    padding-top: 22px;
+  }
+
+  .architecture-project .project-story > div {
+    padding: 14px 13px 15px 17px;
+  }
+
+  .architecture-project .project-story h3 {
+    font-size: 12px;
+  }
+}
