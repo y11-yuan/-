@@ -5,8 +5,9 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1] / "public" / "projects"
-STATIC_MAX_EDGE = 2048
-ANIMATED_MAX_EDGE = 1280
+STATIC_MAX_EDGE = 1600
+ANIMATED_MAX_EDGE = 960
+ANIMATED_FRAME_STEP = 3
 
 
 def fit(size: tuple[int, int], max_edge: int) -> tuple[int, int]:
@@ -22,7 +23,7 @@ def recompress_static(path: Path) -> None:
         target = fit(image.size, STATIC_MAX_EDGE)
         if target != image.size:
             image = image.resize(target, Image.Resampling.LANCZOS)
-        image.save(temporary, "WEBP", quality=82, method=6, exact=True)
+        image.save(temporary, "WEBP", quality=78, method=6, exact=True)
     os.replace(temporary, path)
 
 
@@ -32,16 +33,19 @@ def recompress_animation(path: Path) -> None:
     durations: list[int] = []
     with Image.open(path) as animation:
         loop = animation.info.get("loop", 0)
-        for index in range(0, animation.n_frames, 2):
+        for index in range(0, animation.n_frames, ANIMATED_FRAME_STEP):
             animation.seek(index)
             frame = animation.convert("RGBA")
             target = fit(frame.size, ANIMATED_MAX_EDGE)
             if target != frame.size:
                 frame = frame.resize(target, Image.Resampling.LANCZOS)
             frames.append(frame.copy())
-            duration = animation.info.get("duration", 100)
-            if index + 1 < animation.n_frames:
-                animation.seek(index + 1)
+            duration = 0
+            for offset in range(ANIMATED_FRAME_STEP):
+                frame_index = index + offset
+                if frame_index >= animation.n_frames:
+                    break
+                animation.seek(frame_index)
                 duration += animation.info.get("duration", 100)
             durations.append(duration)
     frames[0].save(
@@ -51,7 +55,7 @@ def recompress_animation(path: Path) -> None:
         append_images=frames[1:],
         duration=durations,
         loop=loop,
-        quality=75,
+        quality=68,
         method=6,
         minimize_size=True,
     )
