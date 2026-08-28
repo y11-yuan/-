@@ -1,0 +1,6 @@
+.architecture-project img,
+.project-lightbox > img {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}

@@ -1,0 +1,58 @@
+.social-row button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #b9cbe0;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.xiaohongshu-overlay {
+  position: fixed;
+  z-index: 140;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #071326d9;
+}
+
+.xiaohongshu-modal {
+  width: min(430px, 90vw);
+  max-height: 90vh;
+  overflow: auto;
+  background: #fffaf0;
+  border: 3px solid #fff;
+  outline: 3px solid var(--navy);
+  box-shadow: 10px 10px 0 #0008;
+}
+
+.xiaohongshu-modal header {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 13px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 10px;
+}
+
+.xiaohongshu-modal header button {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #fff;
+  background: #ff6b6b;
+  color: var(--navy);
+  font-weight: 900;
+}
+
+.xiaohongshu-modal img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(90vh - 44px);
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}

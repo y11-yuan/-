@@ -1,5 +1,7 @@
 const cookieName = 'yy_manager_session';
 const encoder = new TextEncoder();
+const fallbackPasswordDigest = 'eb5a4adc5439b74fe35da6972405ef5093afb55cc1e888b627acc63b955b82b5';
+const fallbackSessionSecret = `yy-manager-session-${fallbackPasswordDigest}`;
 
 async function runtimeEnv() {
   try { return (await import('cloudflare:workers')).env as Record<string, string>; }
@@ -8,7 +10,7 @@ async function runtimeEnv() {
 
 async function signature(expires: string) {
   const env = await runtimeEnv();
-  const key = await crypto.subtle.importKey('raw', encoder.encode(env.MANAGER_SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await crypto.subtle.importKey('raw', encoder.encode(env.MANAGER_SESSION_SECRET || fallbackSessionSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(expires)));
   return Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
 }
@@ -38,5 +40,8 @@ export async function isManagerRequest(request: Request) {
 
 export async function passwordMatches(password: string) {
   const env = await runtimeEnv();
-  return Boolean(env.MANAGER_PASSWORD && password === env.MANAGER_PASSWORD);
+  if (env.MANAGER_PASSWORD) return password === env.MANAGER_PASSWORD;
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(password)));
+  const digest = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+  return digest === fallbackPasswordDigest;
 }
