@@ -1,0 +1,75 @@
+from pathlib import Path
+import os
+
+from PIL import Image
+
+
+ROOT = Path(__file__).resolve().parents[1] / "public" / "projects"
+STATIC_MAX_EDGE = 2048
+ANIMATED_MAX_EDGE = 1280
+
+
+def fit(size: tuple[int, int], max_edge: int) -> tuple[int, int]:
+    width, height = size
+    scale = min(1.0, max_edge / max(width, height))
+    return max(1, round(width * scale)), max(1, round(height * scale))
+
+
+def recompress_static(path: Path) -> None:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    with Image.open(path) as opened:
+        image = opened.convert("RGBA" if opened.mode == "RGBA" else "RGB")
+        target = fit(image.size, STATIC_MAX_EDGE)
+        if target != image.size:
+            image = image.resize(target, Image.Resampling.LANCZOS)
+        image.save(temporary, "WEBP", quality=82, method=6, exact=True)
+    os.replace(temporary, path)
+
+
+def recompress_animation(path: Path) -> None:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    frames: list[Image.Image] = []
+    durations: list[int] = []
+    with Image.open(path) as animation:
+        loop = animation.info.get("loop", 0)
+        for index in range(0, animation.n_frames, 2):
+            animation.seek(index)
+            frame = animation.convert("RGBA")
+            target = fit(frame.size, ANIMATED_MAX_EDGE)
+            if target != frame.size:
+                frame = frame.resize(target, Image.Resampling.LANCZOS)
+            frames.append(frame.copy())
+            duration = animation.info.get("duration", 100)
+            if index + 1 < animation.n_frames:
+                animation.seek(index + 1)
+                duration += animation.info.get("duration", 100)
+            durations.append(duration)
+    frames[0].save(
+        temporary,
+        "WEBP",
+        save_all=True,
+        append_images=frames[1:],
+        duration=durations,
+        loop=loop,
+        quality=75,
+        method=6,
+        minimize_size=True,
+    )
+    os.replace(temporary, path)
+
+
+def main() -> None:
+    paths = sorted(path for path in ROOT.rglob("*.webp") if path.name.lower().endswith((".jpg.webp", ".jpeg.webp", ".png.webp", ".gif.webp")))
+    before = sum(path.stat().st_size for path in paths)
+    for index, path in enumerate(paths, 1):
+        if path.name.lower().endswith(".gif.webp"):
+            recompress_animation(path)
+        else:
+            recompress_static(path)
+        print(f"[{index}/{len(paths)}] {path.relative_to(ROOT)}")
+    after = sum(path.stat().st_size for path in paths)
+    print(f"Recompressed {len(paths)} files: {before / 1024**2:.1f} MB -> {after / 1024**2:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()
