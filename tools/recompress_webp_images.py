@@ -23,7 +23,7 @@ def recompress_static(path: Path) -> None:
         target = fit(image.size, STATIC_MAX_EDGE)
         if target != image.size:
             image = image.resize(target, Image.Resampling.LANCZOS)
-        image.save(temporary, "WEBP", quality=78, method=6, exact=True)
+        image.save(temporary, "WEBP", quality=74, method=6, exact=True)
     os.replace(temporary, path)
 
 
@@ -67,7 +67,8 @@ def main() -> None:
     before = sum(path.stat().st_size for path in paths)
     for index, path in enumerate(paths, 1):
         if path.name.lower().endswith(".gif.webp"):
-            recompress_animation(path)
+            print(f"[{index}/{len(paths)}] preserved animation {path.relative_to(ROOT)}")
+            continue
         else:
             recompress_static(path)
         print(f"[{index}/{len(paths)}] {path.relative_to(ROOT)}")
