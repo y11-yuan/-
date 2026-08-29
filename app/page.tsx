@@ -298,7 +298,7 @@ function Notes() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/messages').then(response => response.ok ? response.json() : Promise.reject()).then(data => {
+    fetch('/api/messages').then(response => response.ok ? response.json() as Promise<{ messages?: GuestMessage[]; canManage?: boolean }> : Promise.reject()).then(data => {
       if (active && Array.isArray(data.messages)) { setMessages(data.messages); setCanManage(data.canManage === true); }
     }).catch(() => undefined);
     return () => { active = false; };
@@ -312,9 +312,10 @@ function Notes() {
     setSending(true);
     try {
       const response = await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, name, content }) });
-      const data = await response.json();
+      const data = await response.json() as { message?: GuestMessage; error?: string };
       if (!response.ok) throw new Error(data.error || '留言发送失败');
-      setMessages(current => [data.message, ...current]);
+      if (!data.message) throw new Error('留言发送失败');
+      setMessages(current => [data.message!, ...current]);
       setContent(''); setName(''); setMode('anonymous'); setComposerOpen(false);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : '留言发送失败，请稍后重试');
@@ -327,7 +328,7 @@ function Notes() {
     setStatus('');
     try {
       const response = await fetch(`/api/messages?id=${id}`, { method: 'DELETE' });
-      const data = await response.json();
+      const data = await response.json() as { deleted?: boolean; error?: string };
       if (!response.ok) throw new Error(data.error || '删除失败');
       setMessages(current => current.filter(item => item.id !== id));
     } catch (error) {

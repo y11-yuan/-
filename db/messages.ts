@@ -4,8 +4,9 @@ export type StoredMessage = { id: number; name: string | null; content: string; 
 
 async function database(): Promise<D1Database | null> {
   let db: D1Database | undefined;
-  try { db = (await import('cloudflare:workers')).env.DB as D1Database; }
+  try { db = ((await import('cloudflare:workers')).env as unknown as { DB?: D1Database }).DB; }
   catch { return null; }
+  if (!db) return null;
   await db.batch([
     db.prepare(createMessagesTableSql),
     db.prepare(createMessagesCreatedAtIndexSql),

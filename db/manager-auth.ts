@@ -4,7 +4,7 @@ const fallbackPasswordDigest = 'eb5a4adc5439b74fe35da6972405ef5093afb55cc1e888b6
 const fallbackSessionSecret = `yy-manager-session-${fallbackPasswordDigest}`;
 
 async function runtimeEnv() {
-  try { return (await import('cloudflare:workers')).env as Record<string, string>; }
+  try { return (await import('cloudflare:workers')).env as unknown as Record<string, string>; }
   catch { return process.env as Record<string, string>; }
 }
 
